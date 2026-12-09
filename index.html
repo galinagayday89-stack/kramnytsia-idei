@@ -641,7 +641,10 @@ function renderAdmin(){
     $("#adminBody").innerHTML=`<p class="hint">Введіть пароль, який ви вказали в Apps Script.</p>
       <label class="f">Пароль<input id="a_pass" type="password" autocomplete="current-password"></label>
       <p class="hint" id="a_err" hidden style="color:#c43a3a"></p>
-      <button class="primary" id="a_login" type="button">Увійти</button>`;
+      <button class="primary" id="a_login" type="button">Увійти</button>
+      ${savedCount()?`<div class="note" style="margin-top:14px"><b>На цьому пристрої збережено: ${works(savedCount())}.</b><br>Збережіть їх у файл, щоб не втратити.
+        <div style="margin-top:8px;display:grid;gap:8px"><button class="primary" id="saveBackup" type="button">Зберегти роботи у файл</button>
+        <button class="ghost" id="copyBackup" type="button">Скопіювати як текст</button></div></div>`:""}`;
     setTimeout(()=>$("#a_pass")?.focus(),50);return;
   }
   const p=editId?products.find(x=>x.id===editId):null;
@@ -695,6 +698,10 @@ function renderAdmin(){
       <div style="display:flex;gap:12px;flex:0 0 auto"><button class="linkbtn" type="button" data-edit="${esc(x.id)}">Змінити</button><button class="rm" type="button" data-del="${esc(x.id)}">Видалити</button></div></div>`).join("")}
     ${LIVE?`<button class="ghost" id="a_logout" type="button">Вийти з кабінету</button>`:`<button class="ghost" id="a_reset" type="button">Повернути приклад каталогу</button>`}`;
 }
+/* Резервна копія з цього пристрою */
+function bestSaved(){const a=[store.get("kr_cache",null)||[],store.get("kr_backup",null)||[],products||[]];return a.sort((x,y)=>y.length-x.length)[0]}
+function savedCount(){return bestSaved().length}
+function backupText(){return JSON.stringify({saved:new Date().toISOString(),products:bestSaved()})}
 /* Відновлення робіт із копії, що збереглася в цьому браузері */
 const works=n=>{const a=n%10,b=n%100;return n+" "+(a===1&&b!==11?"робота":a>=2&&a<=4&&(b<12||b>14)?"роботи":"робіт")};
 const keyOf=p=>String(p.title||"").trim().toLowerCase();
@@ -810,6 +817,9 @@ document.addEventListener("click",e=>{
   else if(t.id==="a_noimg"){pendingImage=null;const pr=$("#a_prev");pr.style.backgroundImage="";pr.textContent="Без обкладинки";pr.dataset.removed="1";t.remove()}
   else if(t.id==="a_save"){saveItem()}
   else if(t.id==="doRestore"){doRestore(t)}
+  else if(t.id==="saveBackup"){try{const b=new Blob([backupText()],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");
+      a.href=u;a.download="kramnytsia-roboty.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Файл збережено в «Завантаження»")}catch(e){toast("Не вдалося зберегти файл. Спробуйте «Скопіювати як текст».")}}
+  else if(t.id==="copyBackup"){const txt=backupText();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Скопійовано. Вставте в повідомлення для Claude.")).catch(()=>toast("Не вдалося скопіювати"))}
   else if(t.dataset.fmt){const ta=$("#a_desc");if(!ta)return;const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value,sel=v.slice(a,b);let ins,c0,c1;
     if(t.dataset.fmt==="b"||t.dataset.fmt==="i"){const m=t.dataset.fmt==="b"?"**":"*";ins=m+(sel||"текст")+m;c0=a+m.length;c1=c0+(sel||"текст").length}
     else{const ls=v.lastIndexOf("\n",a-1)+1, pre=t.dataset.fmt==="h"?"## ":"- ";
