@@ -552,9 +552,10 @@ function parseUntil(v){v=String(v||"").trim();let m;
 function computeSale(st){st=st||{};let pct=parseFloat(String(st.salePercent||"").replace(",",".").replace("%",""));
   if(!(pct>0))return null; if(pct<1)pct=pct*100; pct=Math.min(90,Math.round(pct));
   const until=parseUntil(st.saleUntil); if(!until||until<new Date())return null;
-  const ex=String(st.saleExclude==null||st.saleExclude===""?"club":st.saleExclude).split(/[,;\s]+/).filter(Boolean);
-  return {pct,until,name:String(st.saleName||"").trim()||"Новорічна акція",ex}}
-function onSale(p){return !!(SALE&&Number(p.price)>0&&!SALE.ex.includes(p.section)&&!SALE.ex.includes(p.id))}
+  const custom=!(st.saleExclude==null||String(st.saleExclude).trim()==="");
+  const ex=custom?String(st.saleExclude).split(/[,;\s]+/).filter(Boolean):[];
+  return {pct,until,name:String(st.saleName||"").trim()||"Новорічна акція",ex,exIds:custom?ex:["club"]}}
+function onSale(p){return !!(SALE&&Number(p.price)>0&&!SALE.ex.includes(p.section)&&!SALE.exIds.includes(p.id))}
 function priceOf(p){return onSale(p)?Math.round(Number(p.price)*(1-SALE.pct/100)):Number(p.price||0)}
 function priceHTML(p){const u=p.unit?`<small>${esc(p.unit)}</small>`:"";
   return onSale(p)?`<s class="old">${money(p.price)}</s><span class="now">${money(priceOf(p))}</span>${u}`:money(p.price)+u}
